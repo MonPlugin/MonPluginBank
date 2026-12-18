@@ -1,0 +1,6 @@
+name: MonPluginBank
+version: 1.0.0
+main: monpluginbank\Main
+api: 5.0.0
+src-namespace-prefix: monpluginbank
+depend: [MonPluginBDD]
