@@ -3,4 +3,24 @@ version: 1.0.0
 main: monpluginbank\Main
 api: 5.0.0
 src-namespace-prefix: monpluginbank
-depend: [MonPluginBDD]
+commands:
+  solde:
+    description: Consulte ton solde
+    usage: /solde
+    permission: monpluginbank.solde
+  payer:
+    description: Envoie des pieces a un joueur connecte
+    usage: /payer <pseudo complet> <montant>
+    permission: monpluginbank.payer
+  bankadmin:
+    description: Ajoute ou retire des pieces
+    usage: /bankadmin <add|remove> <pseudo complet> <montant>
+    permission: monpluginbank.admin
+
+permissions:
+  monpluginbank.solde:
+    default: true
+  monpluginbank.payer:
+    default: true
+  monpluginbank.admin:
+    default: op
