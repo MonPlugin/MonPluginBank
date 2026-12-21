@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace monpluginbank;
 
-use monpluginbdd\Main as BddPlugin;
-use monpluginbdd\database\Database;
+use monpluginbank\bank\Bank;
+use monpluginbank\bank\BankCommands;
+use monpluginbank\bank\BankListener;
+use monpluginbank\database\Database;
+use pocketmine\command\Command;
+use pocketmine\command\CommandSender;
 use pocketmine\plugin\PluginBase;
 use RuntimeException;
 use Throwable;
@@ -18,7 +22,7 @@ final class Main extends PluginBase{
     }
 
     protected function onDisable() : void{
-        // La connexion partagee est fermee uniquement par MonPluginBDD.
+        // A completer avec le nettoyage du cours.
         $this->base = null;
     }
 }
