@@ -24,7 +24,7 @@ final class Bank{
         );
     }
 
-    pubolic function getBalance(string $uuid) : int {
+    public function getBalance(string $uuid) : int {
         $rows = $this->base->select("SELECT balance FROM bank_accounts WHERE uuid = :uuid", [":uuid" => $uuid]);
 
         if($rows === []){
