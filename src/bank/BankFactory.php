@@ -1,10 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace monpluginbank\bank;
 
 use monpluginbank\Main;
 use monpluginbank\database\Database;
-use RuntimeException;
 use Throwable;
 
 final class BankFactory{
@@ -14,13 +15,7 @@ final class BankFactory{
         $base = new Database($path);
 
         try{
-            $schema = file_get_contents($plugin->getResourcePath("bank.sql"));
-
-            if($schema === false){
-                throw new RuntimeException("Lecture de bank.sql impossible");
-            }
-
-            return new Bank($base, $schema);
+            return new Bank($base);
         }catch(Throwable $error){
             $base->close();
             throw $error;

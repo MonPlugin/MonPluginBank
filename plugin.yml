@@ -16,6 +16,10 @@ commands:
     description: Ajoute ou retire des pieces
     usage: /bankadmin <add|remove> <pseudo complet> <montant>
     permission: monpluginbank.admin
+  banque:
+    description: Ouvre ton solde, ton classement et tes dix derniers virements
+    usage: /banque
+    permission: monpluginbank.menu
 
 permissions:
   monpluginbank.solde:
@@ -24,3 +28,5 @@ permissions:
     default: true
   monpluginbank.admin:
     default: op
+  monpluginbank.menu:
+    default: true

@@ -27,9 +27,9 @@ final class Bank{
 
         $this->base->execute(
             "CREATE TABLE IF NOT EXISTS bank_history (" .
-            "id INTEGER PRIMARY KEY, account_uuid TEXT NOT NULL REFERENCE bank_account(uuid) " .
-            "other_uuid TEXT NOT NULL REFERENCE bank_account(uuid) " .
-            "other_name TEXT NOT NULL " .
+            "id INTEGER PRIMARY KEY, account_uuid TEXT NOT NULL REFERENCES bank_accounts(uuid), " .
+            "other_uuid TEXT NOT NULL REFERENCES bank_accounts(uuid), " .
+            "other_name TEXT NOT NULL, " .
             "direction TEXT NOT NULL CHECK(direction IN ('sent', 'received')), " .
             "amount INTEGER NOT NULL CHECK (amount > 0 AND amount <= 1000000000), " .
             "created_at INTEGER NOT NULL) STRICT"
@@ -96,7 +96,7 @@ final class Bank{
             "(account_uuid, other_uuid, other_name, direction, amount, created_at) " .
             "SELECT :from, :to, pseudo, 'sent', :amount, :created " .
             "FROM bank_accounts WHERE uuid = :to UNION ALL " .
-            "SELECT :to, :from, psuedo, 'received', :amount, :created " .
+            "SELECT :to, :from, pseudo, 'received', :amount, :created " .
             "FROM bank_accounts WHERE uuid = :from", [
                 ":from" => $from,
                 ":to" => $to,

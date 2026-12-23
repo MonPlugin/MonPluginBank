@@ -14,7 +14,7 @@ use Throwable;
 
 final class BankCommands{
 
-    public function __construct(private Main $plugin, private Bank $bank){}
+    public function __construct(private Main $plugin, private Bank $bank, private BankMenu $menu){}
 
     public function execute(CommandSender $sender, Command $command, array $args) : bool {
         if(!$command->testPermission($sender)){return true;}
@@ -24,6 +24,7 @@ final class BankCommands{
                 "solde" => $this->solde($sender, $args),
                 "payer" => $this->payer($sender, $args),
                 "bankadmin" => $this->admin($sender, $args),
+                "banque" => $this->openMenu($sender, $args),
                 default => false
             };
         }catch (DomainException | InvalidArgumentException $error){
@@ -110,5 +111,12 @@ final class BankCommands{
         $target->sendMessage("Nouveau solde : " . $balance . " pieces.");
 
         return true;    
+    }
+
+    private function openMenu(CommandSender $sender, array $args) : bool {
+        if($args !== []){return false;}
+
+        $this->menu->open($this->requirePlayer($sender));
+        return true;
     }
 }

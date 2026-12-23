@@ -1,0 +1,4 @@
+# Chapitre 5 : adresse HTTP(S) accessible depuis l'appareil Bedrock.
+# Exemple : http://192.168.1.25:8085 (remplace par l'IP de ton PC).
+# Vide : les portraits sont desactives.
+portrait-base-url: ""

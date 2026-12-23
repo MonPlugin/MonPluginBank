@@ -6,7 +6,9 @@ namespace monpluginbank;
 
 use monpluginbank\bank\Bank;
 use monpluginbank\bank\BankCommands;
+use monpluginbank\bank\BankFactory;
 use monpluginbank\bank\BankListener;
+use monpluginbank\bank\BankMenu;
 use monpluginbank\database\Database;
 use pocketmine\command\Command;
 use pocketmine\command\CommandSender;
@@ -24,7 +26,8 @@ final class Main extends PluginBase{
         try{
             $this->bank = BankFactory::create($this);
             $this->base = $this->bank->getBase();
-            $this->commands = new BankCommands($this, $this->bank);
+            $menu = new BankMenu($this, $this->bank);
+            $this->commands = new BankCommands($this, $this->bank, $menu);
 
             $this->getServer()->getPluginManager()->registerEvents(
                 new BankListener($this, $this->bank),

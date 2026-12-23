@@ -68,7 +68,7 @@ final class BankForm implements Form{
 
         if($player->getUniqueId()->toString() !== $this->ownerUuid){throw new FormValidationException("Ce formulaire ne t'appartient pas");}
 
-        if(!is_int($data || !in_array($data,[0, 1], true))){throw new FormValidationException("Bouton bancaire invalide");}
+        if(!is_int($data) || !in_array($data,[0, 1], true)){throw new FormValidationException("Bouton bancaire invalide");}
 
         if($data === 0){($this->refresh)($player);}
     }
