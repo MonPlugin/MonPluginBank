@@ -19,7 +19,7 @@ final class Bank{
 
     public function openAccount(string $uuid, string $pseudo) : void {
         $this->base->execute(
-            "INSERT INTO bank_accounts (uuid, pseudo) VALUES (:uuid, :pseudo)" . "ON CONFLICT(uuid) DO UPDATE SET pseudo = excluded.pseudo",
+            "INSERT INTO bank_accounts (uuid, pseudo) VALUES (:uuid, :pseudo) " . "ON CONFLICT(uuid) DO UPDATE SET pseudo = excluded.pseudo",
              [":uuid" => $uuid, ":pseudo" => $pseudo]
         );
     }
@@ -44,7 +44,7 @@ final class Bank{
         $this->validateAmount($amount);
 
         $changed = $this->base->execute(
-            "UPDATE bank_accounts SET balance + :amount " . "WHERE uuid = :uuid AND balance <= :remaining",
+            "UPDATE bank_accounts SET balance = balance + :amount " . "WHERE uuid = :uuid AND balance <= :remaining",
             [":uuid" => $uuid, ":amount" => $amount, ":remaining" => self::MAX_BALANCE - $amount]
         );
 
@@ -55,7 +55,7 @@ final class Bank{
         $this->validateAmount($amount);
 
         $changed = $this->base->execute(
-            "UPDATE bank_accounts SET balance = balance - :amount" . "WHERE uuid = :uuid AND balance >= :remaining",
+            "UPDATE bank_accounts SET balance = balance - :amount " . "WHERE uuid = :uuid AND balance >= :amount",
             [":uuid" => $uuid, ":amount" => $amount]
         );
 
@@ -93,4 +93,6 @@ final class Bank{
             throw $error;
         }
     }
+
+    public function getBase() : Database {return $this->base;}
 }

@@ -36,7 +36,7 @@ final class BankCommands{
     }
 
     private function requirePlayer(CommandSender $sender) : Player{
-        if(!$sender instanceof Player){$sender->sendMessage("Commande réservé aux joueurs.");}
+        if(!$sender instanceof Player){throw new DomainException("Commande réservée aux joueurs.");}
         return $sender;
     }
 
@@ -109,6 +109,6 @@ final class BankCommands{
         $sender->sendMessage("Operation effectuee. Solde de " . $target->getName() . " : " . $balance);
         $target->sendMessage("Nouveau solde : " . $balance . " pieces.");
 
-        return true;
+        return true;    
     }
 }
