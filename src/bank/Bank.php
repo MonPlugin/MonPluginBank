@@ -13,16 +13,44 @@ use Throwable;
 final class Bank{
     public const MAX_BALANCE = 1_000_000_000;
 
-    public function __construct(private Database $base, string $schema){
-        $this->base->execute($schema);
+    public function __construct(private Database $base){
+        $this->createTables();
     }
 
-    public function openAccount(string $uuid, string $pseudo) : void {
+    private function createTables(): void{
         $this->base->execute(
-            "INSERT INTO bank_accounts (uuid, pseudo) VALUES (:uuid, :pseudo) " . "ON CONFLICT(uuid) DO UPDATE SET pseudo = excluded.pseudo",
-             [":uuid" => $uuid, ":pseudo" => $pseudo]
+            "CREATE TABLE IF NOT EXISTS bank_accounts (" .
+            "uuid TEXT PRIMARY KEY NOT NULL, pseudo TEXT NOT NULL, " .
+            "balance INTEGER NOT NULL DEFAULT 0, " .
+            "CHECK(balance >= 0 AND balance <= 1000000000)) STRICT"
+        );
+
+        $this->base->execute(
+            "CREATE TABLE IF NOT EXISTS bank_history (" .
+            "id INTEGER PRIMARY KEY, account_uuid TEXT NOT NULL REFERENCE bank_account(uuid) " .
+            "other_uuid TEXT NOT NULL REFERENCE bank_account(uuid) " .
+            "other_name TEXT NOT NULL " .
+            "direction TEXT NOT NULL CHECK(direction IN ('sent', 'received')), " .
+            "amount INTEGER NOT NULL CHECK (amount > 0 AND amount <= 1000000000), " .
+            "created_at INTEGER NOT NULL) STRICT"
+        );
+        $this->base->execute(
+            "CREATE INDEX IF NOT EXISTS bank_history_account_date " .
+            "ON bank_history(account_uuid, created_at DESC, id DESC)"
+        );
+        $this->base->execute(
+            "CREATE INDEX IF NOT EXISTS bank_accounts_balance ON bank_accounts(balance)"
         );
     }
+
+    public function openAccount(string $uuid, string $pseudo) : void{
+        $this->base->execute(
+            "INSERT INTO bank_accounts (uuid, pseudo) VALUES (:uuid, :pseudo) " .
+            "ON CONFLICT(uuid) DO UPDATE SET pseudo = excluded.pseudo",
+            [":uuid" => $uuid, ":pseudo" => $pseudo]
+        );
+    }
+
 
     public function getBalance(string $uuid) : int {
         $rows = $this->base->select("SELECT balance FROM bank_accounts WHERE uuid = :uuid", [":uuid" => $uuid]);
@@ -62,6 +90,23 @@ final class Bank{
         return $changed === 1;
     }
 
+    private function recordTransfer (string $from, string $to, int $amount) : void {
+        $changed = $this->base->execute(
+            "INSERT INTO bank_history " .
+            "(account_uuid, other_uuid, other_name, direction, amount, created_at) " .
+            "SELECT :from, :to, pseudo, 'sent', :amount, :created " .
+            "FROM bank_accounts WHERE uuid = :to UNION ALL " .
+            "SELECT :to, :from, psuedo, 'received', :amount, :created " .
+            "FROM bank_accounts WHERE uuid = :from", [
+                ":from" => $from,
+                ":to" => $to,
+                ":amount" => $amount,
+                ":created" => time()
+            ]
+        );
+        if($changed !== 2){throw new RuntimeException("Historique du virement incomplet");}
+    }
+
     public function transfer(string $from, string $to, int $amount) : void {
         $this->validateAmount($amount);
 
@@ -78,6 +123,7 @@ final class Bank{
             if(!$this->credit($to, $amount)){
                 throw new DomainException("Compte destinataire absent ou plafond atteint.");
             }
+            $this->recordTransfer($from, $to, $amount);
             $this->base->execute("COMMIT");
         }catch(Throwable $error){
             try{
@@ -92,6 +138,14 @@ final class Bank{
 
             throw $error;
         }
+    }
+
+    public function getHistory(string $uuid) : array {
+        return $this->base->select(
+            "SELECT other_name, direction, amount, created_at FROM bank_history " .
+            "WHERE account_uuid = :uuid ORDER BY created_at DESC, id DESC LIMIT 10",
+            [":uuid" => $uuid]
+        );
     }
 
     public function getBase() : Database {return $this->base;}
