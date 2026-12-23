@@ -148,5 +148,20 @@ final class Bank{
         );
     }
 
+    public function getAccountStats(string $uuid) : array {
+        $rows = $this->base->select(
+            "SELECT me.balance, 1 + (SELECT COUNT(*) FROM bank_accounts richer WHERE  richer.balance > me.balance) AS rank, (SELECT COUNT(*) FROM bank_accounts) AS total FROM bank_accounts me WHERE me.uuid = :uuid",
+            [":uuid" => $uuid]
+        );
+
+        if($rows === []){throw new DomainException("Compte introuvable.");}
+
+        return[
+            "balance" => $rows[0]['balance'],
+            "rank" => $rows[0]['rank'],
+            "total" => $rows[0]['total']
+        ];
+    }
+
     public function getBase() : Database {return $this->base;}
 }
