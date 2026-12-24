@@ -9,7 +9,8 @@ use pocketmine\form\Form;
 use pocketmine\form\FormValidationException;
 use pocketmine\player\Player;
 
-final class PaymentForm{
+final class PaymentForm implements Form
+{
     private bool $answered = false;
 
     public function  __construct(private string $owner, private string $name, private int $amount, private int $before, private int $after, private bool $online, private string $portrait, private Closure $reply){}
