@@ -107,35 +107,27 @@ final class Bank{
         if($changed !== 2){throw new RuntimeException("Historique du virement incomplet");}
     }
 
-    public function transfer(string $from, string $to, int $amount) : void {
+    public function transfer(string $from, string $to, int $amount, ?int $expectedBalance = null) : void {
+
         $this->validateAmount($amount);
 
-        if($from === $to){
-            throw new DomainException("Tu ne peux pas te payer toi-meme.");
-        }
+        if($from === $to){throw new DomainException("Tu ne peux pas te payer toi-meme.");}
 
         $this->base->execute("BEGIN IMMEDIATE");
 
         try{
-            if(!$this->debit($from, $amount)){
-                throw new DomainException("Solde insuffisant ou compte source absent.");
-            }
-            if(!$this->credit($to, $amount)){
-                throw new DomainException("Compte destinataire absent ou plafond atteint.");
-            }
+            if($expectedBalance !== null && $this->getBalance($from) !== $expectedBalance){throw new DomainException("Ton solde a change : relance /payer.");}
+            if(!$this->debit($from, $amount)){throw new DomainException("Solde insuffisant ou compte source absent.");}
+            if(!$this->credit($to, $amount)){throw new DomainException("Compte destinataire absent ou plafond atteint.");}
+
             $this->recordTransfer($from, $to, $amount);
             $this->base->execute("COMMIT");
-        }catch(Throwable $error){
-            try{
+        }catch (Throwable $error){
+            try {
                 $this->base->execute("ROLLBACK");
-            }catch (Throwable $rollbackError) {
-                throw new RuntimeException(
-                    "Annulation SQL impossible : " . $rollbackError->getMessage(),
-                    0,
-                    $error
-                );
+            }catch (Throwable $error){
+                throw new RuntimeException("Annulation SQL impossible : " . $rollbackError->getMessage(), 0, $error);
             }
-
             throw $error;
         }
     }
@@ -160,6 +152,46 @@ final class Bank{
             "balance" => $rows[0]['balance'],
             "rank" => $rows[0]['rank'],
             "total" => $rows[0]['total']
+        ];
+    }
+
+    public function findRecipient(string $pseudo) : array {
+        $rows = $this->base->select(
+            "SELECT uuid, pseudo, balance FROM bank_accounts " .
+            "WHERE pseudo = :pseudo COLLATE NOCASE LIMIT 2",
+            [":pseudo" => $pseudo]
+        );
+
+        if(count($rows) !== 1){throw new DomainException("Compte absent ou pseudo ambigu dans la BDD.");}
+
+        return $rows[0];
+    }
+
+    public function getAccount(string $uuid) : array {
+        $rows = $this->base->select(
+            "SELECT uuid, pseudo, balance FROM bank_accounts WHERE uuid = :uuid",
+            [":uuid" => $uuid]
+        );
+        if($rows === []){throw new DomainException("Compte introuvable.");}
+
+        return $rows[0];
+    }
+
+    public function previewTransfer(string $from, string $to, int $amount) : array {
+        $this->validateAmount($amount);
+        if($from === $to){throw new DomainException("Tu ne peux pas te payer toi-meme.");}
+
+        $source = $this->getAccount($from);
+        $target = $this->getAccount($to);
+
+        if($source['balance'] < $amount){throw new DomainException("Solde insuffisant.");}
+
+        if($target['balance'] > self::MAX_BALANCE - $amount){throw new DomainException("Le destinataire atteindrait le plafond.");}
+
+        return [
+            "before" => (int) $source['balance'],
+            "after" => (int) $source['balance'] - $amount,
+            "target" => $target
         ];
     }
 
