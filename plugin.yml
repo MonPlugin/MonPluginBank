@@ -3,6 +3,7 @@ version: 1.0.0
 main: monpluginbank\Main
 api: 5.0.0
 src-namespace-prefix: monpluginbank
+portrait-base-url: "http://192.168.1.25:8085"
 commands:
   solde:
     description: Consulte ton solde
@@ -20,7 +21,6 @@ commands:
     description: Ouvre ton solde, ton classement et tes dix derniers virements
     usage: /banque
     permission: monpluginbank.menu
-
 permissions:
   monpluginbank.solde:
     default: true
